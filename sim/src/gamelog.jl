@@ -130,9 +130,13 @@ function set_belief!(log::GameLog, observer, target, dist)
     if !haskey(beliefs, o)
         beliefs[o] = Obj()
     end
-    beliefs[o][pid(target)] = obj((string(r) => Float64(p) for (r, p) in dist)...)
+    beliefs[o][pid(target)] = obj((string(r) => probability(p) for (r, p) in dist)...)
     return log
 end
+
+# Float sums can land a hair outside [0, 1] (e.g. 1.0000000000000004): snap those back, but let
+# real mistakes (like 1.3) through, so check_log still catches them.
+probability(p) = (q = Float64(p); -1e-9 <= q <= 1 + 1e-9 ? clamp(q, 0.0, 1.0) : q)
 
 function set_beliefs!(log::GameLog, observer, dists)
     # dists: target => (role => probability), all the targets of one observer at once

@@ -1,54 +1,78 @@
-# Plays N games from seeds 1..N, checks every log, writes the first few to out/, prints win rates.
+# Plays N games from seeds 1..N for each matchup, checks every log, writes the first few to out/,
+# prints win rates.
 #
-#     julia --project=. scripts/run_games.jl                 # 1000 random games, writes 5 logs
-#     julia --project=. scripts/run_games.jl 5000 20         # 5000 games, writes 20 logs
+#     julia --project=. scripts/run_games.jl                  # every matchup, 1000 games each, 5 logs each
+#     julia --project=. scripts/run_games.jl 5000 20          # 5000 games, 20 logs each
+#     julia --project=. scripts/run_games.jl 1000 5 bayes-greedy    # one matchup only
 #
-# Then open a log from out/ in the viewer ("Open a log file…" on the start screen), or copy them to
-# ../viewer/public/logs/ and run `npm run index-logs` there to list them on the start screen.
+# A matchup is "<village agent>-<wolf agent>": the seer and villagers use the first, the wolves
+# the second. Logs go to out/<matchup>/game_NNNN.json. Open one in the viewer ("Open a log
+# file…" on the start screen), or copy them to ../viewer/public/logs/ and run `npm run index-logs`.
 #
 # Glue only: the game itself is play_game (src/game.jl) with the agents chosen below.
 
 using Werewolf, Random
-using Werewolf: play_game, game_log, RandomAgent
+using Werewolf: play_game, game_log, State, RandomAgent, GreedyAgent, QMDPAgent, bayes_belief
 
 const ROLE_COUNTS = Dict(:werewolf => 2, :seer => 1, :villager => 5)
 const N_PLAYERS = sum(values(ROLE_COUNTS))
 
-# Which agent each player uses. Later: e.g. greedy for some players, random for the others.
-make_agents() = [RandomAgent() for _ in 1:N_PLAYERS]
-const AGENTS_LABEL = "random vs random"
+# random: uniform over legal targets; greedy: greedy on the counting belief; bayes: greedy on the
+# Bayesian belief (votes as evidence); qmdp: QMDP with rollouts on worlds sampled from the
+# Bayesian belief (QMDP_SAMPLES worlds per decision; slower, ~0.1 s per game)
+const QMDP_SAMPLES = 30
+const AGENT_TYPES = Dict("random" => () -> RandomAgent(),
+                         "greedy" => () -> GreedyAgent(ROLE_COUNTS),
+                         "bayes" => () -> GreedyAgent(ROLE_COUNTS, bayes_belief),
+                         "qmdp" => () -> QMDPAgent(ROLE_COUNTS, QMDP_SAMPLES))
+const MATCHUPS = ["random-random", "greedy-random", "random-greedy", "greedy-greedy",
+                  "bayes-random", "bayes-greedy", "qmdp-random", "qmdp-greedy"]
+
+# One agent per player, chosen by role. play_game deals the roles with State(role_counts, rng)
+# as its first use of the rng, so the same seed gives the same deal here.
+function make_agents(matchup, seed)
+    village, wolves = split(matchup, "-")
+    roles = State(ROLE_COUNTS, MersenneTwister(seed)).roles
+    return [AGENT_TYPES[r == :werewolf ? wolves : village]() for r in roles]
+end
+
+function run_matchup(matchup, n_games, n_write, outdir)
+    label = replace(matchup, "-" => " village vs ") * " wolves"
+    dir = joinpath(outdir, matchup)
+    mkpath(dir)
+    village_wins, bad = 0, 0
+    rounds = Int[]
+    for seed in 1:n_games
+        agents = make_agents(matchup, seed)
+        s, steps = play_game(ROLE_COUNTS, agents, MersenneTwister(seed))
+        @assert [r == :werewolf for r in s.roles] == [r == :werewolf for r in State(ROLE_COUNTS, MersenneTwister(seed)).roles]
+        village_wins += s.winner == :village
+        push!(rounds, steps[end].round)
+
+        log = game_log(s, steps; seed=seed, role_counts=ROLE_COUNTS,
+                       title="Game $seed ($label)", config=Dict(:agents => label))
+        problems = check_log(log)
+        if !isempty(problems)
+            bad += 1
+            bad <= 3 && println("  seed $seed: ", join(problems[1:min(3, end)], "; "))
+            continue
+        end
+        seed <= n_write && write_log(joinpath(dir, "game_$(lpad(seed, 4, '0')).json"), log)
+    end
+    p = village_wins / n_games
+    se = sqrt(p * (1 - p) / n_games)
+    println(rpad(label, 34), lpad("$(round(100p, digits=1))%", 7), "  ± $(round(196se, digits=1))%",
+            "   rounds: mean $(round(sum(rounds) / length(rounds), digits=2)), max $(maximum(rounds))",
+            bad > 0 ? "   BAD LOGS: $bad" : "")
+end
 
 n_games = length(ARGS) >= 1 ? parse(Int, ARGS[1]) : 1000
 n_write = length(ARGS) >= 2 ? parse(Int, ARGS[2]) : 5
+matchups = length(ARGS) >= 3 ? [ARGS[3]] : MATCHUPS
 
 outdir = joinpath(@__DIR__, "..", "out")
-mkpath(outdir)
-
-village_wins = 0
-rounds = Int[]
-bad = 0
-for seed in 1:n_games
-    s, steps = play_game(ROLE_COUNTS, make_agents(), MersenneTwister(seed))
-    global village_wins += s.winner == :village
-    push!(rounds, steps[end].round)
-
-    log = game_log(s, steps; seed=seed, role_counts=ROLE_COUNTS,
-                   title="Game $seed ($AGENTS_LABEL)", config=Dict(:agents => AGENTS_LABEL))
-    problems = check_log(log)
-    if !isempty(problems)
-        global bad += 1
-        bad <= 3 && println("seed $seed: ", join(problems[1:min(3, end)], "; "))
-        continue
-    end
-    if seed <= n_write
-        write_log(joinpath(outdir, "game_$(lpad(seed, 4, '0')).json"), log)
-    end
+println("$n_games games per matchup, $N_PLAYERS players; village win rate (95% interval)")
+for m in matchups
+    run_matchup(m, n_games, n_write, outdir)
 end
-
-p = village_wins / n_games
-se = sqrt(p * (1 - p) / n_games)
-println("$AGENTS_LABEL, $n_games games ($(N_PLAYERS) players)")
-println("  village wins: $village_wins ($(round(100p, digits=1))% ± $(round(196se, digits=1))%, 95% interval)")
-println("  rounds: mean $(round(sum(rounds) / length(rounds), digits=2)), max $(maximum(rounds))")
-println("  logs with problems: $bad")
-println("  wrote $(min(n_write, n_games)) logs to $(normpath(outdir))")
+println("wrote up to $n_write logs per matchup to $(normpath(outdir))/<matchup>/")

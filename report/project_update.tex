@@ -1,0 +1,95 @@
+\documentclass[twoside,11pt]{article}
+
+\usepackage{aa228-jmlr2e}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{cleveref}
+\usepackage{subcaption}
+
+\begin{document}
+
+% More details can be found here: https://aa228.stanford.edu/final-project/
+\title{Final Project Update: How a Village Acts with Fear}
+% \newcommand{\shorttitle}{Planning Under Fear in Werewolf}
+
+%===========================================
+% Fill in your names and emails
+%===========================================
+\name{Anna Masset}
+\email{amasset@stanford.edu}
+
+\maketitle
+
+\paragraph{Problem.}
+In Werewolf, a few werewolves who know each other hide among villagers. Each night they kill a
+player, and each day the village votes someone out. Every player is an agent with a belief over the
+hidden roles who plans under uncertainty, modeled from player $i$'s point of view as a POMDP. The
+state is the hidden role assignment $\sigma$ plus the public game state. Observations are revealed
+cards, votes and role-specific information (the seer's inspections). The reward is $\pm 1$ for
+$i$'s team winning or losing. The long-term goal is unchanged: 13 players with a witch and a little
+girl, hidden personalities and fear, a particle filter and POMCP.
+
+\paragraph{What I chose to build first.}
+A small game, built end to end: 8 players (2 werewolves, 1 seer, 5 villagers), no personalities,
+and a day made of a simultaneous vote, plus a runoff if there is a tie. I chose 8 players because,
+under the parity win rule, random play gives the village 8\% of wins at 7 players and 23\% at 8.
+At this size there are only $8!/(2!\,1!\,5!) = 168$ role assignments (105 for a villager, 21 for
+the seer, 6 for a wolf), so beliefs can be computed exactly before moving to particles.
+
+\paragraph{Done so far.}
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item \textbf{Rules} written down (night order, ties, win check, who observes what).
+\item \textbf{Game engine} in Julia: transitions as a generative model
+  $(s, a, \text{rng}) \mapsto (s', \text{events})$, where each event carries its visibility, so a
+  player's observation is the list of events it can see. Agents never read the true state.
+\item \textbf{Counting belief}: enumerate every role assignment consistent with the hard evidence
+  (own role, the pack, inspections, revealed cards), then take marginals $P(\sigma_j = r)$.
+\item \textbf{Baselines}: a random agent and a greedy agent (villagers and the seer vote for the
+  most likely wolf, the seer inspects players whose role she isn't sure of, and wolves target the
+  most likely seer and never vote for each other). Ties are broken at random.
+\item \textbf{Viewer}: a web interface that replays any game from any player's point of view.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llc}
+\hline
+Village & Werewolves & Village win rate (10{,}000 games) \\
+\hline
+random & random & $23.0\% \pm 0.8\%$ \\
+greedy & random & $34.3\% \pm 0.9\%$ \\
+random & greedy & $13.1\% \pm 0.7\%$ \\
+greedy & greedy & $21.9\% \pm 0.8\%$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent
+\textbf{Takeaway.} With the counting belief, a plain villager has no reason to suspect one player
+more than another, so the greedy villager behaves exactly like a random one. All of the village's
+gain comes from the seer voting for the wolf she found. The next step therefore has to treat
+\emph{votes} as evidence (e.g.\ a wolf rarely votes for a fellow wolf), weighting each assignment
+by its likelihood in an exact discrete filter.
+
+\paragraph{Revised timeline.}
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item \textbf{Nov 16--22:} role-based vote models $\pi(a \mid \text{role})$; an exact Bayesian
+  filter over the 168 assignments, checked against the counting belief; beliefs shown in the viewer.
+\item \textbf{Nov 23--29:} QMDP baseline; a rollout planner, then POMCP on the 8-player game.
+\item \textbf{Nov 30--Dec 6:} the experiments (planners vs baselines, by role) and the final
+  report. If time allows: public statements (role claims and accusations), then 13 players with
+  the witch and little girl, a particle filter, and personalities and fear.
+\end{itemize}
+
+\paragraph{Feedback welcome.} Is a thorough study of the 8-player game (exact filter, QMDP, POMCP)
+enough for the final project, with 13 players and personalities as stretch goals?
+
+\paragraph{AI disclosure.} The game engine, beliefs and agents are my own code. Claude built the
+viewer, the log format and the testing and batch-run scripts, reviewed my code, and helped draft
+this update.
+
+\end{document}

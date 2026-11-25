@@ -27,7 +27,7 @@ so skip those rule questions in B1.
 8 players ~23%. See `RULES.md` R9.1.)
 
 **Why this size helps:** there are only 8!/(2!·1!·5!) = **168** role assignments in total. A
-villager considers 105 of them, the seer 21 after setup, and a wolf 5. So for this version the
+villager considers 105 of them, the seer 21 after setup, and a wolf 6. So for this version the
 belief can be **exact**: a discrete state filter over the assignments (Reader 19.2). The
 particle filter waits for 13 players.
 

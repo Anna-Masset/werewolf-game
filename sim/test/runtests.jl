@@ -64,3 +64,8 @@ end
 include("test_engine.jl")
 include("test_gamerecord.jl")
 include("test_game.jl")
+include("test_beliefs.jl")
+include("test_greedy.jl")
+include("test_bayes.jl")
+include("test_planning.jl")
+include("test_qmdp.jl")

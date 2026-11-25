@@ -48,6 +48,18 @@ end
 Base.copy(s::State) = State(s.roles, copy(s.in_game), s.round, s.phase,
                                   copy(s.history), s.winner)
 
+# A full game state built from what I've seen, with a guessed role assignment.
+# It's what the planner simulates on. It never touches the real state.
+function state_from(view::Vector{Event}, world::Vector{Symbol})
+    in_game = trues(length(world))
+    for event in view
+        if event.type == :death_announced || event.type == :elimination
+            in_game[event.target] = false
+        end
+    end
+    return State(copy(world), in_game, 0, :night, copy(view), nothing)
+end
+
 # ---------------------------------------------------------------- rules (not state)
 # Rules are constants and functions next to the state, not fields in it.
 const PHASE_ORDER = (:setup, :night, :day, :end)

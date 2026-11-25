@@ -1,4 +1,5 @@
 module Werewolf
+using Combinatorics
 
 # Werewolf simulator. Each player is an agent with a belief over the hidden roles.
 #
@@ -10,6 +11,7 @@ module Werewolf
 include("gamelog.jl")
 include("state.jl")
 include("transitions.jl")
+include("beliefs.jl")
 include("agents.jl")
 include("gamerecord.jl")
 include("game.jl")
