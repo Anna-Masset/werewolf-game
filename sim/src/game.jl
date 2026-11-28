@@ -85,15 +85,11 @@ function runoff_due(s::State)
     return k !== nothing && s.history[k].payload[:runoff]
 end
 
-# Plays the rest of the game from s, starting at subphase `start` of the current round.
-# No logging. Returns the winner. Planners run this on states built by state_from.
-function rollout(s::State, agents::AbstractVector{<:Agent}, rng::AbstractRNG, start::Symbol)
-    skip = findfirst(==(start), SUBPHASES) - 1      # subphases to skip in the first round only
-    while !is_over(s)
-        for (k, sub) in enumerate(SUBPHASES)
-            k <= skip && continue
-            alive = players_left(s)
-            if sub == :seer
+
+# Plays exactly one subphase.
+function play_subphase(s::State, sub::Symbol, agents::AbstractVector{<:Agent}, rng::AbstractRNG)
+    alive = players_left(s)
+    if sub == :seer
                 k = findfirst(player -> s.roles[player] == :seer, alive)
                 if k !== nothing
                     action, _ = ask(s, agents, alive[k], :inspect, rng)
@@ -120,11 +116,42 @@ function rollout(s::State, agents::AbstractVector{<:Agent}, rng::AbstractRNG, st
                 end 
                 s, _ = runoff(s, ballots, rng)
             end
-            is_over(s) && break
-        end
-        skip = 0
+    return s
+end
+
+# The subphase after `sub`; after the runoff comes the next night's seer
+next_subphase(sub::Symbol) = SUBPHASES[mod1(findfirst(==(sub), SUBPHASES) + 1, length(SUBPHASES))]
+
+function rollout(s::State, agents::AbstractVector{<:Agent}, rng::AbstractRNG, start::Symbol)
+    sub = start
+    while !is_over(s)
+        s = play_subphase(s, sub, agents, rng)
+        sub = next_subphase(sub)
     end
     return s.winner
+end
+
+# Does player `me` have to decide in subphase `sub`?
+function acts_in(s::State, sub::Symbol, me::Int)
+    s.in_game[me] || return false                  # the dead never act
+    alive = players_left(s)
+    sub == :seer   && return s.roles[me] == :seer                   # me is the seer
+    sub == :wolves && return alive[findfirst(player -> s.roles[player] == :werewolf, alive)] == me              # me is the FIRST living wolf (the one asked)
+    sub == :vote   && return true
+    sub == :runoff && return runoff_due(s)                   # a runoff is due
+    return false                                   # :dawn
+end
+
+# Plays from `start` until `me` has to decide. Returns (state, that subphase),
+# or (final state, nothing) if the game ends first.
+function advance(s::State, agents::AbstractVector{<:Agent}, rng::AbstractRNG, start::Symbol, me::Int)
+    sub = start
+    while !is_over(s)
+        acts_in(s, sub, me) && return s, sub                     
+        s = play_subphase(s, sub, agents, rng)
+        sub = next_subphase(sub)
+    end
+    return s, nothing
 end
 
 

@@ -104,3 +104,82 @@ function act(agent::QMDPAgent, view, kind, legal, rng)
     action = rand(rng, best)
     return action, values
 end
+
+const KIND_OF = Dict(:seer => :inspect, :wolves => :wolf_target, :vote => :vote, :runoff => :runoff)
+
+# One node of the tree: stats for each of my actions, and the children by observation
+mutable struct Node
+    N::Dict{Int,Int}              # action => times tried
+    Q::Dict{Int,Float64}          # action => average value
+    total::Int                    # simulations through this node
+    children::Dict{Any,Node}      # observation => next node
+end
+Node() = Node(Dict{Int,Int}(), Dict{Int,Float64}(), 0, Dict{Any,Node}())
+
+struct POMCPAgent <: Agent
+    role_counts::Dict{Symbol,Int}
+    n_sims::Int
+    c::Float64                    # exploration constant for UCB
+end
+POMCPAgent(role_counts, n_sims) = POMCPAgent(role_counts, n_sims, 1.0)
+
+# What I'd observe between two of my decisions: deaths, revealed cards, inspections I can see
+# (not the individual votes), plus which decision comes next. A tuple, so it can be a Dict key.
+obs_key(events, me, next_sub) =
+    (Tuple((e.type, e.target, get(e.payload, :role, nothing)) for e in events
+           if can_see(e, me) && e.type in (:inspect, :death_announced, :elimination)), next_sub)
+
+# UCB: try every action once, then Q(a) + c * sqrt(log(total) / N(a))
+function ucb_action(node::Node, legal, c, rng)
+    unvisited = filter(a -> get(node.N, a, 0) == 0, legal)
+    !isempty(unvisited) && return rand(rng, unvisited)
+    scores = [get(node.Q, a, 0.0) + c * sqrt(log(node.total) / get(node.N, a, 0)) for a in legal]                
+    return legal[argmax(scores)]
+end
+
+# One simulation from `node`, where `me` decides in subphase `sub` of state `s`.
+# Returns the value (+1/-1) and updates the stats on the way back.
+function simulate!(node::Node, s::State, sub::Symbol, me::Int, team::Symbol, c, rng)
+    legal = legal_actions(s, me, KIND_OF[sub])
+    a = ucb_action(node, legal, c, rng)
+
+    agents = Agent[RandomAgent() for _ in s.roles]          # the others: random
+    agents[me] = FirstThen(a, RandomAgent())                # me: `a` now
+    n_before = length(s.history)
+    s = play_subphase(s, sub, agents, rng)
+    s, next_sub = advance(s, agents, rng, next_subphase(sub), me)
+
+    if next_sub === nothing                                 # the game ended
+        v = s.winner == team ? 1.0 : -1.0                      # +1.0 if s.winner == team, else -1.0
+    else
+        key = obs_key(s.history[n_before+1:end], me, next_sub)
+        if haskey(node.children, key)
+            v = simulate!(node.children[key], s, next_sub, me, team, c, rng)        # go deeper: simulate! from that child
+        else
+            node.children[key] = Node()                     # new branch: create it,
+            winner = rollout(s, Agent[RandomAgent() for _ in s.roles], rng, next_sub)
+            v = winner == team ? 1.0 : -1.0                         # and use the rollout's result
+        end
+    end
+
+    # back up: update total, N[a], and Q[a] as a running average
+    node.total += 1
+    node.N[a] = get(node.N, a, 0) + 1
+    node.Q[a] = get(node.Q, a, 0.0) + (v - get(node.Q, a, 0.0)) / get(node.N, a, 0)         # old Q + (v - old Q) / N[a]   (old Q = get(node.Q, a, 0.0))
+    return v
+end
+
+function act(agent::POMCPAgent, view, kind, legal, rng)
+    me = first(event.actor for event in view if event.type == :role_assigned)
+    my_role = first(event.payload[:role] for event in view if event.type == :role_assigned && event.actor == me)
+    team = my_role == :werewolf ? :werewolves : :village
+    worlds, weights = weighted_worlds(view, agent.role_counts)
+    root = Node()
+    for _ in 1:agent.n_sims
+        s = state_from(view, sample_world(worlds, weights, rng))
+        simulate!(root, s, START_OF[kind], me, team, agent.c, rng)
+    end
+    values = [get(root.Q, a, 0.0) for a in legal]
+    best = [a for (a, v) in zip(legal, values) if v == maximum(values)]
+    return rand(rng, best), values
+end

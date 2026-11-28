@@ -12,21 +12,25 @@
 # Glue only: the game itself is play_game (src/game.jl) with the agents chosen below.
 
 using Werewolf, Random
-using Werewolf: play_game, game_log, State, RandomAgent, GreedyAgent, QMDPAgent, bayes_belief
+using Werewolf: play_game, game_log, State, RandomAgent, GreedyAgent, QMDPAgent, POMCPAgent, bayes_belief
 
 const ROLE_COUNTS = Dict(:werewolf => 2, :seer => 1, :villager => 5)
 const N_PLAYERS = sum(values(ROLE_COUNTS))
 
 # random: uniform over legal targets; greedy: greedy on the counting belief; bayes: greedy on the
 # Bayesian belief (votes as evidence); qmdp: QMDP with rollouts on worlds sampled from the
-# Bayesian belief (QMDP_SAMPLES worlds per decision; slower, ~0.1 s per game)
+# Bayesian belief (QMDP_SAMPLES worlds per decision; slower, ~0.1 s per game); pomcp: POMCP tree
+# search from the Bayesian belief (POMCP_SIMS simulations per decision)
 const QMDP_SAMPLES = 30
+const POMCP_SIMS = 200
 const AGENT_TYPES = Dict("random" => () -> RandomAgent(),
                          "greedy" => () -> GreedyAgent(ROLE_COUNTS),
                          "bayes" => () -> GreedyAgent(ROLE_COUNTS, bayes_belief),
-                         "qmdp" => () -> QMDPAgent(ROLE_COUNTS, QMDP_SAMPLES))
+                         "qmdp" => () -> QMDPAgent(ROLE_COUNTS, QMDP_SAMPLES),
+                         "pomcp" => () -> POMCPAgent(ROLE_COUNTS, POMCP_SIMS))
 const MATCHUPS = ["random-random", "greedy-random", "random-greedy", "greedy-greedy",
-                  "bayes-random", "bayes-greedy", "qmdp-random", "qmdp-greedy"]
+                  "bayes-random", "bayes-greedy", "qmdp-random", "qmdp-greedy",
+                  "pomcp-random", "pomcp-greedy"]
 
 # One agent per player, chosen by role. play_game deals the roles with State(role_counts, rng)
 # as its first use of the rng, so the same seed gives the same deal here.
