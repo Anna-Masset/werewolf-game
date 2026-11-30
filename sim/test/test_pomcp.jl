@@ -103,4 +103,12 @@ rand_agents() = [RandomAgent() for _ in 1:8]
         @test g.winner in (:village, :werewolves)
         @test isempty(check_log(game_log(g, steps; seed=seed, role_counts=RC_M)))
     end
+    # with a model of the others that reads its view (greedy players inside the simulations)
+    model = role -> role == :villager ? RandomAgent() : GreedyAgent(RC_M)
+    for seed in 1:5
+        roles = State(RC_M, MersenneTwister(seed)).roles
+        agents = [r == :werewolf ? GreedyAgent(RC_M) : POMCPAgent(RC_M, 20, 1.0, model) for r in roles]
+        g, steps = play_game(RC_M, agents, MersenneTwister(seed))
+        @test g.winner in (:village, :werewolves)
+    end
 end

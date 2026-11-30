@@ -57,7 +57,20 @@ function state_from(view::Vector{Event}, world::Vector{Symbol})
             in_game[event.target] = false
         end
     end
-    return State(copy(world), in_game, 0, :night, copy(view), nothing)
+
+    history = Event[]
+    for i in 1:length(world)
+        push!(history, Event(:role_assigned, i, nothing, Dict{Symbol,Any}(:role => world[i]);
+                             visible_to=[i]))
+    end
+
+    werewolves = findall(==(:werewolf), world)
+    pack_revealed = Event(:pack_revealed, nothing, nothing, Dict{Symbol,Any}(:members => werewolves), werewolves)
+    push!(history, pack_revealed)
+
+    append!(history, [e for e in view if !(e.type in (:role_assigned, :pack_revealed))])
+
+    return State(copy(world), in_game, 0, :night, history, nothing)
 end
 
 # ---------------------------------------------------------------- rules (not state)

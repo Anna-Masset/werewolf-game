@@ -120,8 +120,9 @@ struct POMCPAgent <: Agent
     role_counts::Dict{Symbol,Int}
     n_sims::Int
     c::Float64                    # exploration constant for UCB
+        model::Function           # role => the agent that plays that role in my simulations
 end
-POMCPAgent(role_counts, n_sims) = POMCPAgent(role_counts, n_sims, 1.0)
+POMCPAgent(role_counts, n_sims, c=1.0) = POMCPAgent(role_counts, n_sims, c, role -> RandomAgent())
 
 # What I'd observe between two of my decisions: deaths, revealed cards, inspections I can see
 # (not the individual votes), plus which decision comes next. A tuple, so it can be a Dict key.
@@ -139,12 +140,12 @@ end
 
 # One simulation from `node`, where `me` decides in subphase `sub` of state `s`.
 # Returns the value (+1/-1) and updates the stats on the way back.
-function simulate!(node::Node, s::State, sub::Symbol, me::Int, team::Symbol, c, rng)
+function simulate!(node::Node, s::State, sub::Symbol, me::Int, team::Symbol, agent::POMCPAgent, rng)
     legal = legal_actions(s, me, KIND_OF[sub])
-    a = ucb_action(node, legal, c, rng)
+    a = ucb_action(node, legal, agent.c, rng)
 
-    agents = Agent[RandomAgent() for _ in s.roles]          # the others: random
-    agents[me] = FirstThen(a, RandomAgent())                # me: `a` now
+    agents = Agent[agent.model(role) for role in s.roles]   # the others: the model, by role
+    agents[me] = FirstThen(a, agent.model(s.roles[me]))     # me: `a` now, then the model
     n_before = length(s.history)
     s = play_subphase(s, sub, agents, rng)
     s, next_sub = advance(s, agents, rng, next_subphase(sub), me)
@@ -154,10 +155,10 @@ function simulate!(node::Node, s::State, sub::Symbol, me::Int, team::Symbol, c, 
     else
         key = obs_key(s.history[n_before+1:end], me, next_sub)
         if haskey(node.children, key)
-            v = simulate!(node.children[key], s, next_sub, me, team, c, rng)        # go deeper: simulate! from that child
+            v = simulate!(node.children[key], s, next_sub, me, team, agent, rng)        # go deeper: simulate! from that child
         else
             node.children[key] = Node()                     # new branch: create it,
-            winner = rollout(s, Agent[RandomAgent() for _ in s.roles], rng, next_sub)
+            winner = rollout(s, Agent[agent.model(role) for role in s.roles], rng, next_sub)
             v = winner == team ? 1.0 : -1.0                         # and use the rollout's result
         end
     end
@@ -177,7 +178,7 @@ function act(agent::POMCPAgent, view, kind, legal, rng)
     root = Node()
     for _ in 1:agent.n_sims
         s = state_from(view, sample_world(worlds, weights, rng))
-        simulate!(root, s, START_OF[kind], me, team, agent.c, rng)
+        simulate!(root, s, START_OF[kind], me, team, agent, rng)
     end
     values = [get(root.Q, a, 0.0) for a in legal]
     best = [a for (a, v) in zip(legal, values) if v == maximum(values)]

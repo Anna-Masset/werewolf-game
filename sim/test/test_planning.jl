@@ -6,6 +6,9 @@ using Werewolf: State, player_view, players_left, legal_actions, play_game, Rand
                 weighted_worlds, sample_world, state_from, consistent_worlds, known_roles
 
 const RC_P = Dict(:werewolf => 2, :seer => 1, :villager => 5)
+# same events, field by field (== on two Events with equal payloads is false: the Dicts are different objects)
+same_events(a, b) = length(a) == length(b) && all(x.type == y.type && x.actor == y.actor && x.target == y.target &&
+                                                  x.payload == y.payload && x.visible_to == y.visible_to for (x, y) in zip(a, b))
 
 @testset "planning: worlds, sampling, states from views" begin
     s = State(RC_P, MersenneTwister(1))
@@ -45,7 +48,12 @@ const RC_P = Dict(:werewolf => 2, :seer => 1, :villager => 5)
                 t = state_from(view, world)
                 @test t.roles == world
                 @test t.in_game == prefix.in_game                 # deaths are public
-                @test t.history == view                           # only what i saw
+                @test same_events(player_view(t, i), view)        # i sees exactly what i saw
+                # and in this world, everyone knows their own card (and the wolves the pack)
+                @test all(any(e -> e.type == :role_assigned && e.actor == j && e.payload[:role] == world[j],
+                              player_view(t, j)) for j in 1:8)
+                @test all(any(e -> e.type == :pack_revealed && sort(e.payload[:members]) == findall(==(:werewolf), world),
+                              player_view(t, j)) for j in findall(==(:werewolf), world))
                 @test t.winner === nothing
                 @test legal_actions(t, i, :vote) == legal_actions(prefix, i, :vote)
                 # the guessed state agrees with everything i knows for sure
