@@ -1,0 +1,27 @@
+% [extensions] Village win rate and seer survival with/without statements and personalities.
+% 8 players, heuristic agents, fear scale 1, 1000 games each. Data: data/ext_fig/statements.csv.
+\documentclass[border=4pt]{standalone}
+\input{style}
+\begin{document}
+\pgfplotstableread[col sep=comma]{data/ext_fig/statements.csv}\stmts
+\begin{tikzpicture}
+\begin{axis}[report,
+    width=11cm, height=6.2cm,
+    xbar, bar width=6pt,
+    xmin=0, xmax=60, xtick={0,10,...,60},
+    xlabel={\%, 1000 games each}, xmajorgrids,
+    ytick=data, yticklabels from table={\stmts}{variant},
+    y tick label style={font=\small, text=ink},
+    enlarge y limits={abs=0.6},
+    nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=1]{\pgfplotspointmeta}},
+    nodes near coords style={font=\scriptsize, text=inkmuted, anchor=west},
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=12pt}},
+    reverse legend,
+  ]
+  \addplot[fill=thirteen, draw=white, line width=0.8pt] table[x=seer_survives, y=index]{\stmts};
+  \addplot[fill=eight, draw=white, line width=0.8pt, every node near coord/.append style={xshift=13pt}, error bars/.cd, x dir=both, x explicit]
+    table[x=win, y=index, x error=ci]{\stmts};
+  \legend{Seer survives, Village wins}
+\end{axis}
+\end{tikzpicture}
+\end{document}

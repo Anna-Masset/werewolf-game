@@ -1,0 +1,28 @@
+% [extensions] A POMCP seer with fear in its reward: village win rate, seer survival, seer reveals.
+% 8 players with statements, others heuristic (500 games each). Data: data/ext_fig/planner.csv.
+\documentclass[border=4pt]{standalone}
+\input{style}
+\begin{document}
+\pgfplotstableread[col sep=comma]{data/ext_fig/planner.csv}\planner
+\begin{tikzpicture}
+\begin{axis}[report,
+    width=12cm, height=8.5cm,
+    xbar, bar width=5pt,
+    xmin=0, xmax=70, xtick={0,10,...,70},
+    xlabel={\%, 500 games each}, xmajorgrids,
+    ytick=data, yticklabels from table={\planner}{setting},
+    y tick label style={font=\small, text=ink},
+    enlarge y limits={abs=0.6},
+    nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=1]{\pgfplotspointmeta}},
+    nodes near coords style={font=\scriptsize, text=inkmuted, anchor=west},
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=3, /tikz/every even column/.append style={column sep=12pt}},
+    reverse legend,
+  ]
+  \addplot[fill=third, draw=white, line width=0.8pt] table[x=seer_reveals, y=index]{\planner};
+  \addplot[fill=thirteen, draw=white, line width=0.8pt] table[x=seer_survives, y=index]{\planner};
+  \addplot[fill=eight, draw=white, line width=0.8pt, every node near coord/.append style={xshift=13pt}, error bars/.cd, x dir=both, x explicit]
+    table[x=win, y=index, x error=ci]{\planner};
+  \legend{Seer reveals herself, Seer survives, Village wins}
+\end{axis}
+\end{tikzpicture}
+\end{document}

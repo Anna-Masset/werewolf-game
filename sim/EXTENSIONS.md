@@ -190,14 +190,14 @@ claim in 53% of games but win no more than discreet ones: the Bayesian belief mo
 
 | particles | MH sweeps | exact below | mean \|ΔP(wolf)\| | max | s / belief |
 |---|---|---|---|---|---|
-| exact enumeration | | | 0 | 0 | 1.29 |
+| exact enumeration | | | 0 | 0 | 1.70 |
 | 200 | 2 | — | 0.037 | 0.25 | 0.03 |
 | 600 | 4 | — | 0.019 | 0.12 | 0.17 |
 | 1000 | 10 | — | 0.010 | 0.06 | 0.58 |
 | **600 (default)** | **4** | **2500 deals** | **0.009** | **0.08** | **0.09** |
 | 1000 | 5 | 2500 deals | 0.006 | 0.04 | 0.18 |
 
-It converges to the exact belief as the number of particles grows, and is ~14× faster at the
+It converges to the exact belief as the number of particles grows, and is ~18× faster at the
 default settings.
 
 ---

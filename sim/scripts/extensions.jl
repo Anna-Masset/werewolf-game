@@ -156,8 +156,8 @@ function exp_fearpomcp(N)
     println("fearpomcp: 8 players with statements; PersonaAgents, except the seer (or the pack); $n games each")
     rules = V0_TALK_RULES
     settings = [("persona seer", :seer, nothing),
-                ("FearPOMCP seer, fear 0", :seer, 0.0), ("FearPOMCP seer, fear 1", :seer, 1.0),
-                ("FearPOMCP seer, fear 3", :seer, 3.0), ("FearPOMCP wolves, fear 1", :werewolf, 1.0)]
+                ("FearPOMCP seer fear 0", :seer, 0.0), ("FearPOMCP seer fear 1", :seer, 1.0),
+                ("FearPOMCP seer fear 3", :seer, 3.0), ("FearPOMCP wolves fear 1", :werewolf, 1.0)]
     rows = []
     for (label, role, fs) in settings
         res = threaded(n) do seed

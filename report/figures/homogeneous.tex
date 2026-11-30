@@ -1,0 +1,28 @@
+% [extensions] One personality for a whole side: village win rate (8 players with statements).
+% Data: data/ext_fig/homogeneous.csv.
+\documentclass[border=4pt]{standalone}
+\input{style}
+\begin{document}
+\pgfplotstableread[col sep=comma]{data/ext_fig/homogeneous.csv}\hom
+\begin{tikzpicture}
+\begin{axis}[report,
+    width=11cm, height=6.2cm,
+    xbar, bar width=6pt,
+    xmin=0, xmax=90, xtick={0,10,...,90},
+    xlabel={Village win rate (\%), 1000 games each}, xmajorgrids,
+    ytick=data, yticklabels from table={\hom}{personality},
+    y tick label style={font=\small, text=ink},
+    enlarge y limits={abs=0.6},
+    nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=1]{\pgfplotspointmeta}},
+    nodes near coords style={font=\scriptsize, text=inkmuted, anchor=west, xshift=12pt},
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=12pt}},
+    reverse legend,
+  ]
+  \addplot[fill=thirteen, draw=white, line width=0.8pt, error bars/.cd, x dir=both, x explicit]
+    table[x=pack_all, y=index, x error=pack_ci]{\hom};
+  \addplot[fill=eight, draw=white, line width=0.8pt, error bars/.cd, x dir=both, x explicit]
+    table[x=village_all, y=index, x error=village_ci]{\hom};
+  \legend{Whole pack has it, Whole village has it}
+\end{axis}
+\end{tikzpicture}
+\end{document}

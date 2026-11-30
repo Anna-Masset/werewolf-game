@@ -1,0 +1,389 @@
+\documentclass[twoside,11pt]{article}
+
+\usepackage{aa228-jmlr2e}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{cleveref}
+\usepackage{subcaption}
+\usepackage{float}
+
+% ---------------------------------------------------------------------------------------------
+% DRAFT SKELETON. Blue notes = what to say there (facts, numbers, pointers), to be replaced by your
+% own text; the course requires the written work to be in your own words. Equations, tables,
+% figures and references are typeset and can stay. Turn notes off with \notesfalse.
+% Paper limit: 4-6 pages excluding references and appendix.
+% ---------------------------------------------------------------------------------------------
+\newif\ifnotes \notestrue
+\newcommand{\note}[1]{\ifnotes{\color{blue!70!black}\small\textsf{[#1]}}\fi}
+\newcommand{\W}{\mathrm{W}}
+
+\begin{document}
+
+\title{How a Village Acts with Fear}
+\name{Anna Masset}
+\email{amasset@stanford.edu}
+\maketitle
+
+\begin{abstract}
+\note{4--6 sentences. Werewolf as a POMDP from each player's point of view; hidden roles and
+personalities. What you built: exact and particle-filter beliefs, greedy/QMDP/POMCP agents, a
+personality-weighted agent with fear, POMCP with fear in its reward. The three headline numbers:
+(1) fear scale 0$\to$3 drops the village from 81.0\% to 46.4\% (13 players); (2) a POMCP seer with
+fear survives 49.4\% vs 28.2\% of games but her village wins 36.0\% vs 46.8\%; (3) modeling
+teammates as Bayes greedy voters lifts the POMCP village from 36.8\% to 48.5\% vs greedy wolves.}
+\end{abstract}
+
+% =============================================================================================
+\section{Introduction}
+\note{The game in two sentences (wolves know each other, kill at night; village votes by day;
+seer, witch, little girl). Why it is a decision problem under uncertainty: hidden roles, costly
+information (the seer revealing herself, the little girl spying), irreversible actions (potions,
+eliminations), other agents whose policies are unknown. The question of the title: how does fear,
+growing as the village shrinks and as the village suspects you, change what agents do and who wins?}
+
+\note{Contributions, as a list: (i) a simulator with per-event visibility, so observations are
+exactly what a player can see; (ii) a belief over roles \emph{and} personalities in which
+personalities are summed out exactly, run as exact enumeration at 8 players and as a particle filter
+at 13 (110,880 role assignments for a villager); (iii) baselines and planners (greedy, QMDP, POMCP)
+and a teammate model that explains and closes POMCP's gap; (iv) fear as a reward and discount term
+of a planner, and as a weight in a shared heuristic agent; (v) an interactive viewer that replays any
+game from any player's point of view (\cref{fig:viewer}).}
+
+% =============================================================================================
+\section{Related Work}
+\note{POMDP background and the algorithms used: \citet{kochenderfer2022algorithms} (exact filter,
+particle filter, QMDP, POMCP chapters); QMDP \citep{littman1995qmdp}; POMCP \citep{silver2010pomcp}
+built on UCT \citep{kocsis2006uct}. Modeling other agents: I-POMDPs \citep{gmytrasiewicz2005ipomdp}
+and why you stop at fixed stochastic models of the others (and at a public, second-order belief).
+Rao-Blackwellized particle filters \citep{doucet2000rbpf}; MH moves \citep{hastings1970mh}.
+Softmax choice as quantal response \citep{mckelvey1995qre}. Werewolf agents: the AIWolf
+competition \citep{toriumi2016aiwolf}. Past AA228/CS238 projects on Werewolf and Mafia (Fall 2025
+``Howl You Decide?'', Q-learning in One Night Werewolf, Mafia with Q-learning / as a POMDP): say how
+yours differs (personalities and fear, belief over personalities, teammate model). Check each
+reference before submitting.}
+
+% =============================================================================================
+\section{Problem Formulation}
+\label{sec:problem}
+
+We model the game from player $i$'s point of view as a POMDP $(\mathcal{S}, \mathcal{A},
+T, R, \mathcal{O}, O, \gamma)$, with the other players' policies folded into $T$.
+
+\paragraph{States.} $s = (\sigma, \pi, \text{alive}, \text{phase}, \text{potions}, h)$: the role
+assignment $\sigma$, the personalities $\pi \in \mathcal{K}^n$ with
+$\mathcal{K} = \{\text{aggressive}, \text{discreet}, \text{manipulative}, \text{trusting}\}$,
+who is alive, the subphase, the witch's potions and the public history $h$.
+\note{Two games: 8 players (2 wolves, seer, 5 villagers; votes only, or with statements and
+personalities) and 13 players (3 wolves, seer, witch, little girl, 7 villagers; conversations,
+statements, personalities). Round structure: seer, wolves, little girl, witch, dawn, conversations,
+statements, vote, runoff. Rules in the appendix (\cref{tab:rules}).}
+
+\paragraph{Actions.} By role and subphase: inspect $j$ (seer), choose the victim (wolves), spy or
+stay in bed (little girl), heal / poison $j$ (witch), a statement in
+$\{\text{quiet}, \text{accuse}\ j, \text{defend}\ j, \text{claim seer and accuse}\ j\}$, and a vote.
+
+\paragraph{Observations.} Every event carries the set of players who see it, so player $i$'s
+observation is the list of events visible to $i$: revealed cards, votes, statements, own
+inspections, glimpses and conversation impressions.
+
+\paragraph{Rewards.} $R = +1$ if $i$'s team wins and $-1$ if it loses. Fear adds a survival term
+(\cref{sec:fear}).
+
+\paragraph{Size.} At 8 players there are $8!/(2!\,1!\,5!) = 168$ role assignments (105 for a
+villager). At 13 players a villager faces $110{,}880$ assignments, times $4^{12} \approx 1.7\times
+10^{7}$ personality vectors.
+
+% =============================================================================================
+\section{Methods}
+
+\subsection{Belief over roles and personalities}
+\label{sec:belief}
+Hard evidence (own card, the pack, inspections, revealed cards, glimpses, the witch seeing the
+victim) restricts the set $\Sigma_i$ of consistent assignments. Soft evidence weights them. A wolf's
+main-vote ballot follows
+\begin{equation}
+P(v_k = j \mid \sigma) =
+\begin{cases}
+\epsilon / |\text{packmates}| & \sigma_k = \W,\ \sigma_j = \W\\
+(1-\epsilon)/|\text{non-wolves}| & \sigma_k = \W,\ \sigma_j \neq \W\\
+1/(n_{\text{alive}}-1) & \sigma_k \neq \W
+\end{cases}
+\qquad \epsilon = 0.1,
+\label{eq:vote}
+\end{equation}
+and statements and impressions follow $P(e \mid \sigma, \pi_k)$, set by the speaker's role and
+personality (\cref{tab:persona}). Because personalities are independent of each other and of the
+roles, and each term depends on a single player's personality, they sum out exactly for a fixed
+$\sigma$ (Rao-Blackwellization):
+\begin{equation}
+P(o_{1:t} \mid \sigma) = \prod_{\text{votes}} P(v \mid \sigma)
+\prod_{j} \sum_{k \in \mathcal{K}} P(\pi_j = k) \prod_{e \in E_j} P(e \mid \sigma, \pi_j = k),
+\qquad b(\sigma) \propto \mathbb{1}[\sigma \in \Sigma_i]\, P(o_{1:t} \mid \sigma).
+\label{eq:rb}
+\end{equation}
+\note{Exact enumeration of $\Sigma_i$ when at most 2500 assignments remain (every 8-player game).
+Otherwise a particle filter over assignments only: hard evidence removes particles, soft evidence
+reweights them, resample when $\mathrm{ESS} = (\sum w)^2/\sum w^2 < N/2$, then move each particle by
+Metropolis--Hastings swaps of two players' roles, accepted with probability
+$\min(1, P(o_{1:t}\mid\sigma')/P(o_{1:t}\mid\sigma))$ (uniform prior, symmetric proposal). Switch
+to exact enumeration once few assignments remain. Default $N = 600$, 4 sweeps. Checks: equals the
+v0 Bayesian filter to $10^{-15}$; vs exact at 13 players, \cref{tab:pf}.}
+
+\paragraph{Public (second-order) belief.} The same filter run on public events only gives what the
+village as a whole can infer, $b_{\text{pub}}$: player $i$'s estimate of what the village thinks.
+\note{Used for fear (next) and drawn as the village ring in the viewer.}
+
+\subsection{Agents}
+\note{One paragraph each, short: \textbf{greedy} (vote for $\arg\max_j b(\sigma_j = \W)$; wolves
+target the likely seer); \textbf{QMDP} \citep{littman1995qmdp}: $Q(b,a) \approx \sum_\sigma
+b(\sigma)\, \hat{Q}(\sigma, a)$ with rollouts of a full-information policy, 30 worlds;
+\textbf{POMCP} \citep{silver2010pomcp}: root sampling from $b$, UCB
+$a = \arg\max_a Q(h,a) + c\sqrt{\log N(h)/N(h,a)}$, 200 simulations, $c = 1$.}
+
+\paragraph{Teammate model.} \note{POMCP's simulator needs a model of the others. v0 used random
+voters; the teammate model plays the Bayes greedy policy (identical to the greedy agent on the
+Bayesian belief, made fast by caching the public posterior and conditioning on private cards). Used
+for the village side (POMCP-T village) and the wolf side (POMCP-T wolves).}
+
+\paragraph{Personality agent.} All players in the personality experiments run one decision rule,
+a softened greedy choice (quantal response \citep{mckelvey1995qre}),
+\begin{equation}
+\pi_i(a \mid b) \propto \exp\!\big(U_{\pi_i, f_i}(b, a)/\tau\big), \qquad \tau = 0.1,
+\end{equation}
+whose utility terms are weighted by the personality $\pi_i$ (\cref{tab:persona}) and the fear $f_i$.
+For example, a village-team vote uses
+$U(b, \text{vote } j) = (1-c)\,b(\sigma_j = \W) + c\cdot \text{crowd}_j$, with conformity
+$c = c_{\pi_i} + f_i/2$ and $\text{crowd}_j$ the day's public accusations against $j$.
+\note{List what fear does in $U$: talk less; the seer reveals herself less ($\times(1-f)$); follow the
+crowd more; wolves vote out an accused packmate; the little girl spies only while
+$p_{\text{see}}\,v > p_{\text{caught}}(1 + 4f)$; the witch keeps her heal and poisons sooner.}
+
+\subsection{Fear}
+\label{sec:fear}
+Fear grows as the village shrinks and as the village suspects $i$:
+\begin{equation}
+f_i = \operatorname{clip}_{[0,1]}\Big(\lambda\, \phi_{\pi_i}\Big[\,1 - \frac{n_{\text{alive}}}{n}
++ 2\max\big(0,\ b_{\text{pub}}(\sigma_i = \W) - \tfrac{n_\W}{n}\big)\Big]\Big),
+\label{eq:fear}
+\end{equation}
+where $\phi_{\pi_i}$ is the personality's sensitivity and $\lambda$ the fear scale ($\lambda = 0$:
+no fear). In a planner, fear changes the reward and the horizon rather than the choice:
+\begin{equation}
+r = \underbrace{\pm 1}_{\text{team}} + \;w\, f_i \underbrace{(\pm 1)}_{\text{i survives / dies}},
+\qquad \text{discounted by } \gamma = 1 - 0.3 f_i \text{ per round}.
+\label{eq:fearreward}
+\end{equation}
+\note{FearPOMCP: POMCP on the full engine, belief from \cref{sec:belief} (sampling personalities
+too), the others simulated by the personality agent on a cheap counting belief, $w = 1$, 200
+simulations.}
+
+% =============================================================================================
+\section{Experiments}
+\note{Setup: Julia simulator \citep{bezanson2017julia}; seeds $1..N$ so each setting sees the same
+deals; 1000 games per setting (500 for 13 players and for FearPOMCP), 2000 for the v0 baselines;
+95\% binomial intervals. Metrics: village win rate; seer survival and how often she reveals herself;
+share of silent statements; share of village ballots on a wolf. List the experiment families:
+planners and teammate model (v0), statements, fear sweep, fear in the planner's reward,
+personalities, particle filter accuracy.}
+
+% =============================================================================================
+\section{Results}
+
+\subsection{Planners, teammate model and planning wolves}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{5}{c}{Wolves} \\
+\cmidrule(lr){2-6}
+Village & Random & Greedy & QMDP & POMCP & POMCP-T \\
+\midrule
+\input{figures/data/ext_fig/matchups_rows.tex}
+\end{tabular}
+\caption{Village win rate (\%), 8 players, votes only. Rows: the village's agent; columns: the
+wolves'. Italics: v0 runs (2000 games); others 1000 games ($\pm$2--3 points). POMCP-T: POMCP with
+the teammate model. \note{rewrite caption in your words}}
+\label{tab:matchups}
+\end{table}
+\note{Three findings. (1) The teammate model closes most of POMCP's gap: 36.8$\to$48.5\% vs greedy
+wolves (Bayes greedy: 50.9\%), 32.0$\to$36.9\% vs random wolves; confirms the v0 explanation (one
+ballot matters only if teammates coordinate). (2) Planning wolves with a random model of the village
+are no better than greedy wolves (their belief has only 6 assignments; the model, not the belief, is
+the bottleneck). (3) POMCP-T wolves beat the Bayes greedy village 98.5\% of the time because their
+model of it is exact, yet do worse than greedy wolves against villages they model wrongly
+(35.9 vs 13.4\% vs random, 47.4 vs 22.2\% vs counting greedy): model mismatch in both directions.}
+
+\subsection{Fear}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/fear.pdf}
+\caption{Village win rate vs fear scale $\lambda$, all players running the personality agent
+(1000 games per point at 8 players, 500 at 13; 95\% intervals). \note{your words}}
+\label{fig:fear}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/fear_behavior.pdf}
+\caption{What fear changes, same games as \cref{fig:fear}. \note{your words}}
+\label{fig:fearbehavior}
+\end{figure}
+\note{The village wins 59.9$\to$36.8\% (8p) and 81.0$\to$46.4\% (13p) as $\lambda$ goes 0$\to$3.
+Mechanism from \cref{fig:fearbehavior}: the seer reveals herself less (56$\to$32\% at 13p), silence
+grows (37$\to$60\%), ballots hit wolves less (53$\to$39\%); wolves vote out packmates more (0$\to$0.6
+votes per game) and still gain. The little girl peeks fewer nights (2.50$\to$1.84).}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/planner.pdf}
+\caption{A POMCP seer with fear in its reward (\cref{eq:fearreward}), 8 players with statements,
+everyone else the personality agent; 500 games per row. \note{your words}}
+\label{fig:planner}
+\end{figure}
+\note{The cleanest test of the proposal's idea. Same planner, more fear: reveals herself 45.8$\to$16.8\%,
+survives 28.2$\to$49.4\%, village wins 46.8$\to$36.0\%. Fear trades the team's win for the agent's
+own survival. A fearless planning seer wins as often as the heuristic seer (46.8 vs 45.6\%, within the
+interval) but reveals herself more and survives more. Planning wolves cut the village to 32.8\% and bluff a seer claim 1.7 times per game.}
+
+\subsection{Statements and personalities}
+\begin{figure}[h]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\includegraphics[width=\linewidth]{figures/statements.pdf}
+\caption{Statements and personalities.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\includegraphics[width=\linewidth]{figures/homogeneous.pdf}
+\caption{One personality for a whole side.}
+\end{subfigure}
+\caption{8 players, personality agent, $\lambda = 1$, 1000 games per bar. \note{your words}}
+\label{fig:talk}
+\end{figure}
+\note{Statements add $\sim$15 points (33.6$\to$48.2\%): the seer's knowledge finally reaches the
+village, and she dies more (survival 34$\to$25\%). A discreet or trusting village wins 13--14\%,
+an aggressive one 73.6\%: talking is how the village coordinates. Aggressive wolves are the most
+dangerous (village 30.9\%); manipulative wolves bluff a seer claim 0.53 times per game but win no
+more than discreet ones, because the belief models bluffs. Role-by-personality table in the
+appendix (\cref{tab:roles}).}
+
+\subsection{Particle filter}
+\note{One or two sentences pointing to \cref{tab:pf}: at the default settings the mean error on
+$P(\W)$ is 0.009 (worst 0.08) at $\sim$18$\times$ the speed of exact enumeration, and it converges
+toward exact as $N$ grows.}
+
+% =============================================================================================
+\section{Discussion and Limitations}
+\note{Limitations, honestly: the personality agent's utilities are hand-designed, so its personality
+effects follow from those choices; the belief deliberately assumes simpler policies for the others
+than they follow (model mismatch, which the proposal planned to measure); the 13-player game is
+village-favored with these agents until fear rises; POMCP-T wolves exploit a deterministic village;
+FearPOMCP's simulated seer forgets earlier inspections; one personality set ($K = 4$, uniform prior).
+Assumptions: no natural language (statements are discrete), random conversation pairs, rule choices
+in \cref{tab:rules}.}
+
+\section{Conclusion and Future Work}
+\note{Takeaways in 3--4 sentences. Future work: full I-POMDP-style reasoning about what others
+believe beyond the public belief; learning personalities' parameters from human games; letting the
+planner choose conversation partners; a mayor/captain; a planner for every player at 13 players.}
+
+% =============================================================================================
+\section*{AI Disclosure}
+\note{Required by the course; in your words. Facts to state: the v0 engine, beliefs, greedy, QMDP
+and POMCP agents (commits up to \texttt{ace4304}) are your code. Claude (Anthropic) built the viewer,
+the log format, testing and batch scripts; and, on the \texttt{claude-extensions} branch at your
+request, wrote the extensions (full-game engine, personality and fear models, belief with particle
+filter, personality agent, teammate model, FearPOMCP, experiments and figures; see
+\texttt{sim/EXTENSIONS.md}), which you reviewed and tested. Claude also prepared this outline;
+the text is your own.}
+
+\bibliography{references}
+
+% =============================================================================================
+\appendix
+\section{Interface}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/viewer/v_witch_decision.png}
+\caption{The viewer, from the witch's point of view at night 3 of a 13-player game. Ring around
+each player: her $P(\W)$; thin ring and ``village'' figure: the public belief; right: the decision
+card with $b$, $U(b,a)$ and the policy. A video of a whole game from a villager's point of view is
+in \texttt{report/media/demo\_13p\_villager.mp4}. \note{your words; other screenshots in
+\texttt{figures/viewer/}: a wolf's bluffed seer claim, a villager's statement decision}}
+\label{fig:viewer}
+\end{figure}
+
+\section{Rules and parameters}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.25\linewidth}p{0.68\linewidth}}
+\toprule
+Rule & Decision \\
+\midrule
+Win & Village: no wolf left. Wolves: wolves $\geq$ others. Checked after every death (all of a dawn's deaths at once). \\
+Vote & Simultaneous, plurality, no abstention; a tie goes to one runoff, then random. \\
+Night order & Seer, wolves (one team decision), little girl, witch heals, witch poisons, dawn (0--3 deaths). \\
+Witch & Sees the victim; each potion once; may heal herself; both potions in one night allowed. \\
+Little girl & Chooses to spy; sees one random living wolf with $p_{\text{see}} = 0.3$; caught with $p_{\text{caught}} = 0.1$ (independent): the wolves learn who she is and she dies at dawn. \\
+Conversations & Random pairs; each partner gets a private impression (suspicious / convincing) set by the other's role and personality. \\
+Statements & Sequential in a random order; quiet, accuse $j$, defend $j$, or claim to be the seer and accuse $j$; bluffs allowed. \\
+Personalities & Uniform and independent over $\mathcal{K}$; each player knows only their own. \\
+\bottomrule
+\end{tabular}
+\caption{Rules of the full game (\texttt{sim/RULES.md}).}
+\label{tab:rules}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+Personality & talk & accuse & reveal (seer) & bluff (wolf) & conform & fear $\phi$ & susp.\ (village) & susp.\ (wolf) \\
+\midrule
+aggressive   & 0.90 & 0.85 & 0.80 & 0.15 & 0.20 & 0.30 & 0.45 & 0.65 \\
+discreet     & 0.30 & 0.50 & 0.30 & 0.05 & 0.40 & 1.00 & 0.30 & 0.50 \\
+manipulative & 0.70 & 0.65 & 0.50 & 0.45 & 0.30 & 0.50 & 0.35 & 0.30 \\
+trusting     & 0.50 & 0.40 & 0.50 & 0.05 & 0.80 & 0.70 & 0.20 & 0.45 \\
+\bottomrule
+\end{tabular}
+\caption{Personality parameters (\texttt{sim/src/models.jl}), used both by the personality agent
+and as the observation model in the belief. Last two columns: probability of seeming suspicious in
+a conversation.}
+\label{tab:persona}
+\end{table}
+
+\section{Additional results}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Role & Aggressive & Discreet & Manipulative & Trusting \\
+\midrule
+\input{figures/data/ext_fig/personality_rows.tex}
+\end{tabular}
+\caption{Team win rate (\%) and, in parentheses, survival (\%) by role and personality; 13
+players, $\lambda = 1$, 500 games.}
+\label{tab:roles}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{cccccc}
+\toprule
+Particles & MH sweeps & Exact below & Mean $|\Delta P(\W)|$ & Max $|\Delta P(\W)|$ & s / belief \\
+\midrule
+\input{figures/data/ext_fig/pf_rows.tex}
+\end{tabular}
+\caption{Particle filter vs exact enumeration, 13 players, villager views a third and two thirds
+into 5 games (20 positions). Default: 600 particles, 4 sweeps, exact below 2500 assignments.}
+\label{tab:pf}
+\end{table}
+
+\end{document}

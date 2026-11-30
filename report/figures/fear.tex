@@ -1,0 +1,22 @@
+% [extensions] Village win rate vs fear scale, 8 and 13 players (95% intervals).
+% Data: data/ext_fig/fear_*.csv (sim/scripts/figure_data_ext.jl). Build: latexmk -pdf fear.tex
+\documentclass[border=4pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[report,
+    width=11cm, height=7cm,
+    xmin=-0.1, xmax=3.1, xtick={0,0.5,1,2,3},
+    ymin=0, ymax=100, ytick={0,20,...,100},
+    xlabel={Fear scale (0 = no fear)}, ylabel={Village win rate (\%)},
+    ymajorgrids,
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=12pt}},
+  ]
+  \addplot[eight, line width=1.4pt, mark=*, mark size=2pt, error bars/.cd, y dir=both, y explicit]
+    table[col sep=comma, x=fear, y=win, y error=ci]{data/ext_fig/fear_8p.csv};
+  \addplot[thirteen, line width=1.4pt, mark=*, mark size=2pt, error bars/.cd, y dir=both, y explicit]
+    table[col sep=comma, x=fear, y=win, y error=ci]{data/ext_fig/fear_13p.csv};
+  \legend{{8 players (statements, personalities)}, {13 players (full game)}}
+\end{axis}
+\end{tikzpicture}
+\end{document}
