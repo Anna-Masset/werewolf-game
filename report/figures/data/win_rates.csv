@@ -1,0 +1,7 @@
+index,agent,vs_random,ci_random,vs_greedy,ci_greedy,games
+1,{POMCP, greedy model},34.0,2.1,37.0,2.1,2000
+2,{POMCP},32.0,2.0,36.8,2.1,2000
+3,{QMDP},34.8,2.1,35.4,2.1,2000
+4,{Greedy (Bayes)},40.1,2.2,50.9,2.2,2000
+5,{Greedy (counting)},35.5,2.1,22.2,1.8,2000
+6,{Random},23.2,1.8,13.4,1.5,2000

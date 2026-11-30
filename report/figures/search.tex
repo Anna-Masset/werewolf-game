@@ -1,0 +1,35 @@
+% POMCP village win rate vs number of simulations per decision (c = 1, 1000 games each, 95%
+% intervals), with the Bayesian greedy village as reference (dashed).
+% Data: data/search.csv, data/reference.tex (sim/scripts/figure_data.jl). Build: latexmk -pdf search.tex
+\documentclass[border=4pt]{standalone}
+\input{style}
+\begin{document}
+\input{data/reference}
+\pgfplotstableread[col sep=comma]{data/search.csv}\search
+\begin{tikzpicture}
+\begin{axis}[report,
+    width=11cm, height=7.5cm,
+    xmode=log, xmin=35, xmax=2600,
+    xtick={50,200,1000}, xticklabels={50,200,1000},
+    xlabel={POMCP simulations per decision (log scale)},
+    ymin=25, ymax=56, ytick={25,30,...,55},
+    ylabel={Village win rate (\%)},
+    ymajorgrids,
+    legend style={at={(0.98,0.03)}, anchor=south east},
+    clip=false,
+  ]
+  \addplot[vsrandom, line width=2pt, mark=*, mark size=3pt, mark options={fill=vsrandom, draw=white, line width=1pt},
+           error bars/.cd, y dir=both, y explicit]
+    table[x=n_sims, y=vs_random, y error=ci_random]{\search};
+  \addplot[vsgreedy, line width=2pt, mark=*, mark size=3pt, mark options={fill=vsgreedy, draw=white, line width=1pt},
+           error bars/.cd, y dir=both, y explicit]
+    table[x=n_sims, y=vs_greedy, y error=ci_greedy]{\search};
+  \legend{POMCP vs random wolves, POMCP vs greedy wolves}
+  % reference: the Bayesian greedy village (2000 games), dashed, labeled directly
+  \draw[vsrandom, line width=1.2pt, dash pattern=on 5pt off 3pt] (axis cs:35,\bayesVsRandom) -- (axis cs:2600,\bayesVsRandom)
+    node[pos=0, anchor=south west, xshift=2pt, font=\scriptsize, text=inkmuted] {Greedy (Bayes) vs random wolves, \bayesVsRandom\%};
+  \draw[vsgreedy, line width=1.2pt, dash pattern=on 5pt off 3pt] (axis cs:35,\bayesVsGreedy) -- (axis cs:2600,\bayesVsGreedy)
+    node[pos=0, anchor=south west, xshift=2pt, font=\scriptsize, text=inkmuted] {Greedy (Bayes) vs greedy wolves, \bayesVsGreedy\%};
+\end{axis}
+\end{tikzpicture}
+\end{document}

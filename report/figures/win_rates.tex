@@ -1,0 +1,32 @@
+% Village win rate by village agent, against random and greedy wolves (95% intervals).
+% Data: data/win_rates.csv (sim/scripts/figure_data.jl). Build: latexmk -pdf win_rates.tex
+\documentclass[border=4pt]{standalone}
+\input{style}
+\begin{document}
+\pgfplotstableread[col sep=comma]{data/win_rates.csv}\winrates
+\begin{tikzpicture}
+\begin{axis}[report,
+    width=12cm, height=8.5cm,
+    xbar, bar width=6.5pt,
+    xmin=0, xmax=62, xtick={0,10,...,60},
+    xlabel={Village win rate (\%), 2000 games each},
+    xmajorgrids,
+    ytick=data, yticklabels from table={\winrates}{agent},
+    y tick label style={font=\small, text=ink},
+    enlarge y limits={abs=0.6},
+    nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=1]{\pgfplotspointmeta}},
+    nodes near coords style={font=\scriptsize, text=inkmuted, anchor=west, xshift=11pt},
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=12pt}},
+    reverse legend,
+  ]
+  % first plot = lower bar of each pair
+  \addplot[fill=vsgreedy, draw=white, line width=1pt,
+           error bars/.cd, x dir=both, x explicit]
+    table[x=vs_greedy, y=index, x error=ci_greedy]{\winrates};
+  \addplot[fill=vsrandom, draw=white, line width=1pt,
+           error bars/.cd, x dir=both, x explicit]
+    table[x=vs_random, y=index, x error=ci_random]{\winrates};
+  \legend{vs greedy wolves, vs random wolves}
+\end{axis}
+\end{tikzpicture}
+\end{document}

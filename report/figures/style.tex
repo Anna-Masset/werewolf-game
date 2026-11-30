@@ -1,0 +1,23 @@
+% Shared style for the report's figures (pgfplots). Colors: one per wolf type, validated for
+% color-vision deficiencies; text and axes in neutral ink, never in a series color.
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\definecolor{vsrandom}{HTML}{2A78D6}   % village vs random wolves
+\definecolor{vsgreedy}{HTML}{EB6834}   % village vs greedy wolves
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{inkmuted}{HTML}{52514E}
+\definecolor{gridline}{HTML}{E4E3DF}
+\pgfplotsset{
+  report/.style={
+    axis line style={draw=none},
+    tick style={draw=none},
+    grid style={gridline, line width=0.4pt},
+    every tick label/.append style={font=\small, text=inkmuted},
+    label style={font=\small, text=inkmuted},
+    legend style={draw=none, fill=none, font=\small, text=ink},
+    legend cell align=left,
+    error bars/error bar style={inkmuted, line width=0.6pt},
+    error bars/error mark options={rotate=90, mark size=1.5pt, inkmuted},
+  },
+}

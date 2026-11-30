@@ -1,5 +1,5 @@
 # Plays N games from seeds 1..N for each matchup, checks every log, writes the first few to out/,
-# prints win rates.
+# prints win rates, and saves each matchup's result to out/experiments/matchups/<matchup>.csv.
 #
 #     julia --project=. scripts/run_games.jl                  # every matchup, 1000 games each, 5 logs each
 #     julia --project=. scripts/run_games.jl 5000 20          # 5000 games, 20 logs each
@@ -69,6 +69,14 @@ function run_matchup(matchup, n_games, n_write, outdir)
     end
     p = village_wins / n_games
     se = sqrt(p * (1 - p) / n_games)
+    village_agent, wolf_agent = split(matchup, "-")
+    csvdir = joinpath(outdir, "experiments", "matchups")
+    mkpath(csvdir)
+    open(joinpath(csvdir, "$matchup.csv"), "w") do io
+        println(io, "village,wolves,games,village_win_rate,ci95,mean_rounds")
+        println(io, join((village_agent, wolf_agent, n_games, round(p, digits=4), round(1.96se, digits=4),
+                          round(sum(rounds) / length(rounds), digits=3)), ","))
+    end
     println(rpad(label, 34), lpad("$(round(100p, digits=1))%", 7), "  ± $(round(196se, digits=1))%",
             "   rounds: mean $(round(sum(rounds) / length(rounds), digits=2)), max $(maximum(rounds))",
             bad > 0 ? "   BAD LOGS: $bad" : "")

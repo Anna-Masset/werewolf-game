@@ -5,3 +5,7 @@ dist/
 .vite/
 sim/out/
 *.tsbuildinfo
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
