@@ -146,6 +146,15 @@ function set_beliefs!(log::GameLog, observer, dists)
     return log
 end
 
+# [extensions, Claude] What the village as a whole can infer from public events only, one role
+# distribution per player (optional step field `public_beliefs`). The viewer's thin ring uses it
+# instead of averaging the villagers' private beliefs (which leaked the seer's knowledge).
+function set_public_beliefs!(log::GameLog, dists)
+    step = current_step(log)
+    step["public_beliefs"] = obj((pid(t) => obj((string(r) => probability(p) for (r, p) in d)...) for (t, d) in dists)...)
+    return log
+end
+
 function add_decision!(log::GameLog, player, kind, options, chosen::Integer)
     # options: a list of NamedTuples with fields action and value, and optionally target and label,
     #          e.g. [(action=:vote, target=3, value=0.42), (action=:vote, target=5, value=0.17)]

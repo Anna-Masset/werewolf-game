@@ -23,7 +23,17 @@ mutable struct State
     phase::Symbol          # :setup, :day, :night, :end
     history::Vector{Event} # everything that happened, with its visibility
     winner::Union{Symbol,Nothing}
+    # [extensions, Claude] fields for the full game (src/rules.jl, src/engine.jl)
+    personalities::Vector{Symbol}  # hidden too; :none when the rules have no personalities
+    heal::Bool                     # the witch still has her healing potion
+    poison::Bool                   # ... and her poison
+    rules::Rules
 end
+
+# [extensions] the original 6-field constructor: no personalities, no potions, v0 rules
+State(roles, in_game, round, phase, history, winner) =
+    State(roles, in_game, round, phase, history, winner, fill(:none, length(roles)),
+          false, false, rules_for(roles))
 
 # Constructor: build the starting state from the list of roles and an rng.
 function State(role_numbers::Dict, rng::AbstractRNG)
@@ -42,11 +52,33 @@ function State(role_numbers::Dict, rng::AbstractRNG)
     return s
 end
 
+# [extensions, Claude] The starting state for any Rules. Deals the roles exactly like the
+# constructor above (same rng draws), then the personalities (R1.3) if the rules have them.
+# Each player knows their own personality: it's in their role_assigned payload.
+function State(rules::Rules, rng::AbstractRNG)
+    s = State(rules.role_counts, rng)
+    s.rules = rules
+    s.heal = s.poison = has_role(rules, :witch)
+    if rules.personalities
+        pick = rules.personality_of === nothing ? (role, rng) -> rand(rng, PERSONALITY_TYPES) : rules.personality_of
+        s.personalities = [pick(role, rng) for role in s.roles]
+        for (k, e) in enumerate(s.history)
+            if e.type == :role_assigned
+                s.history[k] = Event(:role_assigned, e.actor, nothing,
+                                     Dict{Symbol,Any}(:role => e.payload[:role], :personality => s.personalities[e.actor]);
+                                     visible_to=e.visible_to)
+            end
+        end
+    end
+    return s
+end
+
 # ---------------------------------------------------------------- copy
 # POMCP-style planners copy states a lot. `copy` the vectors so the two states don't share
 # them. Events are immutable, so copying the history vector (not each event) is enough.
 Base.copy(s::State) = State(s.roles, copy(s.in_game), s.round, s.phase,
-                                  copy(s.history), s.winner)
+                                  copy(s.history), s.winner,
+                                  s.personalities, s.heal, s.poison, s.rules)   # [extensions] new fields
 
 # A full game state built from what I've seen, with a guessed role assignment.
 # It's what the planner simulates on. It never touches the real state.
