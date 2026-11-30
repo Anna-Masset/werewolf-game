@@ -40,10 +40,23 @@ export function playerById(log: GameLog): Record<PlayerId, Player> {
   return Object.fromEntries(log.players.map((p) => [p.id, p]))
 }
 
-/** Village consensus for one step: mean P(werewolf) over living village-team observers. */
+/** True if the log carries public beliefs (then the village ring shows them). */
+export function hasPublicBeliefs(log: GameLog): boolean {
+  return log.steps.some((s) => s.public_beliefs != null)
+}
+
+/**
+ * Village consensus for one step. If the step has public_beliefs (what the village can infer
+ * from public events only), P(werewolf) from them: no private information leaks into the ring.
+ * Otherwise the mean P(werewolf) over living village-team observers.
+ */
 export function consensusAt(log: GameLog, step: Step): Record<PlayerId, number | null> {
   const byId = playerById(log)
   const out: Record<PlayerId, number | null> = {}
+  if (step.public_beliefs) {
+    for (const target of log.players) out[target.id] = step.public_beliefs[target.id]?.werewolf ?? null
+    return out
+  }
   for (const target of log.players) {
     let sum = 0, n = 0
     for (const [obs, row] of Object.entries(step.beliefs)) {

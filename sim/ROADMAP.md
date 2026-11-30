@@ -15,6 +15,11 @@ are glue (Claude). The engine, models, beliefs, agents, planners and evaluation 
 | B6 | Personality and fear (reward, discount) | — |
 | B7 | Experiments: batch runs → `summary.csv`, win rates by role and personality | — |
 
+**Extensions (2026-11-29, branch `claude-extensions`, written by Claude):** the parts cut from the
+first version: 13 players with the witch and the little girl, conversations, statements,
+personalities and fear (B6), the belief over roles and personalities with a particle filter (B3),
+planning wolves, a teammate model and a fear-aware POMCP (B5). See [EXTENSIONS.md](EXTENSIONS.md).
+
 ---
 
 ## First version: due Friday Nov 13 (project update)

@@ -1,5 +1,37 @@
 [
   {
+    "file": "ext_full13_persona.json",
+    "title": "Game 1 (full13-persona)",
+    "players": 13,
+    "rounds": 5,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "ext_talk8_fearpomcp_seer.json",
+    "title": "Game 1 (talk8-fearpomcp-seer)",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "ext_talk8_persona.json",
+    "title": "Game 1 (talk8-persona)",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "ext_v0_pomcp_team_wolves.json",
+    "title": "Game 1 (v0-bayes-vs-pomcpT-wolves)",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
     "file": "game_13p.json",
     "title": "The Long Night of Thiercelieux",
     "players": 13,

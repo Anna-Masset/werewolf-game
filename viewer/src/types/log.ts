@@ -64,6 +64,8 @@ export interface Step {
   events: GameEvent[]
   beliefs: Beliefs
   decisions: Decision[]
+  /** Optional: what the village can infer from public events only (target -> role dist). */
+  public_beliefs?: Record<PlayerId, RoleDist>
 }
 
 export interface Player {

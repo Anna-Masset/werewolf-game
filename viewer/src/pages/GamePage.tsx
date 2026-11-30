@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { GameLog, Role } from '../types/log'
 import { loadLog, type LoadResult } from '../lib/loader'
-import { autoFocus, buildTrack, type Pov } from '../lib/pov'
+import { autoFocus, buildTrack, hasPublicBeliefs, type Pov } from '../lib/pov'
 import { narrate, stepLabel } from '../lib/narrate'
 import { ROLE_COLOR, ROLE_ICON, ROLE_LABEL } from '../lib/roles'
 import { useMood } from '../lib/mood'
@@ -243,7 +243,9 @@ function Game({ log, warnings, pov, setPov }: { log: GameLog; warnings: string[]
                     )}
                     <li>
                       <svg width="26" height="26" viewBox="-13 -13 26 26"><circle r="11" fill="none" stroke="var(--consensus)" strokeWidth="2.5" strokeDasharray="30 69" transform="rotate(-90)" /></svg>
-                      Thin gold ring: village consensus P(Werewolf), averaged over living villagers.
+                      {hasPublicBeliefs(log)
+                        ? 'Thin gold ring: what the village can infer, P(Werewolf) from public events only.'
+                        : 'Thin gold ring: village consensus P(Werewolf), averaged over living villagers.'}
                     </li>
                     <li><span className="legend-q">?</span> Role unknown to {narrator ? 'nobody' : me?.name}. Dead players show their revealed card.</li>
                     <li>⚔️ aggressive · 🤫 discreet · 🎭 manipulative · 🤝 trusting</li>

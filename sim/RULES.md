@@ -345,3 +345,31 @@ they go with the models in B2.
 - 2026-11-10: template.
 - 2026-11-10: v0 scope (7 players, 2 wolves, seer, no personalities) for the Fri 2026-11-13 update.
 - 2026-11-10: v0 rules decided one by one; v0 moved to 8 players for balance under parity.
+
+---
+
+## 13. Extensions: decisions for the `[full]` and `[v0+]` rules (2026-11-29, Claude)
+
+Written with the code on the `claude-extensions` branch (see `EXTENSIONS.md`). The v0 rules above
+are unchanged: `run_game(V0_RULES, …)` replays `play_game` exactly. Each decision picks the
+`(simplest)` option unless said otherwise.
+
+| rule | decision |
+|---|---|
+| R1.3 personalities | (a) each player independently uniform over `aggressive, discreet, manipulative, trusting` (the schema's list; "conformist" is folded into `trusting`, which follows the crowd). Experiments may fix the mix (`Rules.personality_of`). |
+| R1.4 | each player also knows their own personality (in their `role_assigned` payload). |
+| R3.1 night order | seer → wolves → little girl peeks (during the wolves' turn) → witch heals → witch poisons → dawn. |
+| R3.7 witch | (a) she always sees the wolves' victim (the `wolf_target` event is visible to her). |
+| R3.8 potions | she may heal herself; both potions in the same night are allowed; poison: any living player but herself. Two decisions: `pass / heal victim`, then `pass / poison j`. |
+| R3.9 little girl | peeking is a decision (`spy / stay_in_bed`). `p_see = 0.3` (she glimpses one random living wolf), `p_caught = 0.1`, independent draws. |
+| R3.10 caught | (b) she dies at dawn *in addition* to the victim; the wolves learn who she is (the `spy` event is visible to them); the heal can't save her (it only targets the victim). |
+| R4.1 deaths | the victim unless healed, the poisoned player, the caught little girl: 0 to 3 deaths. |
+| R4.2 | deaths are listed by player number (the order says nothing about the cause); causes are not announced. |
+| R5.1 conversations | (a) a random perfect matching of the living players, the odd one out sits out. No decision. |
+| R5.2 | each partner gets an impression of the other, `suspicious` with probability set by the other's role and personality (`models.jl`), independent draws. The pair sees that the conversation happened; each impression is private. |
+| R6.1 statements | (b) sequential, in a new random order each day, after the conversations and before the vote. |
+| R6.2 | `quiet`, `accuse j`, `defend j`, or `claim_seer j` = "I am the Seer and j is a werewolf" (option b, restricted to naming a wolf). |
+| R6.3 | bluffs allowed: anyone can claim to be the seer. |
+| R9.2 (full) | one win check after all the deaths of a dawn (no wolf left → village first; both can't hold since parity is checked after the deaths). |
+| §10 visibility | `spy`: the little girl (+ the wolves if caught); `wolf_target`: the wolves + the witch; `potion`: the witch; `conversation`: the pair; `impression`: its holder; `statement`: all. |
+| §12 parameters | `p_see = 0.3`, `p_caught = 0.1`, personalities as above. |

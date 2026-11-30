@@ -117,7 +117,17 @@
             }
           }
         },
-        "decisions": { "type": "array", "items": { "$ref": "#/$defs/decision" } }
+        "decisions": { "type": "array", "items": { "$ref": "#/$defs/decision" } },
+        "public_beliefs": {
+          "type": "object",
+          "description": "Optional. target id -> role -> probability: what the village as a whole can infer from public events only (a second-order belief: what each player thinks the village thinks). When present, the viewer's thin village ring uses it instead of averaging the villagers' private beliefs.",
+          "propertyNames": { "$ref": "#/$defs/playerId" },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/role" },
+            "additionalProperties": { "$ref": "#/$defs/probability" }
+          }
+        }
       }
     },
 

@@ -1,0 +1,15 @@
+village,wolves,games,village_win_rate,ci95,mean_rounds
+random,qmdp,1000,0.151,0.0222,2.288
+greedy,qmdp,1000,0.224,0.0258,2.347
+bayes,qmdp,1000,0.496,0.031,2.438
+random,pomcp,1000,0.133,0.021,2.275
+greedy,pomcp,1000,0.211,0.0253,2.34
+bayes,pomcp,1000,0.513,0.031,2.439
+random,pomcpT,1000,0.359,0.0297,2.629
+greedy,pomcpT,1000,0.474,0.0309,2.631
+bayes,pomcpT,1000,0.015,0.0075,2.629
+pomcpT,random,1000,0.369,0.0299,2.579
+pomcpT,greedy,1000,0.485,0.031,2.493
+pomcpT,pomcpT,1000,0.132,0.021,2.663
+pomcp,pomcpT,1000,0.073,0.0161,2.749
+qmdp,pomcpT,1000,0.088,0.0176,2.701

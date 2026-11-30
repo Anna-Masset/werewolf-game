@@ -1,5 +1,5 @@
 import type { GameLog, Role } from '../types/log'
-import type { PovTrack } from '../lib/pov'
+import { hasPublicBeliefs, type PovTrack } from '../lib/pov'
 import { valueAt } from '../lib/series'
 import { PERSONALITY_ICON, ROLE_COLOR, ROLE_ICON, ROLE_LABEL } from '../lib/roles'
 import { pct } from './village/Token'
@@ -25,7 +25,7 @@ export function SuspicionPanel({ log, track, t, focus, showTruth }: {
     <div className="suspicion">
       <p className="muted panel-note">
         {narrator
-          ? 'Village consensus P(Werewolf): the average over living villagers.'
+          ? (hasPublicBeliefs(log) ? 'Village P(Werewolf) from public events only.' : 'Village consensus P(Werewolf): the average over living villagers.')
           : <>{track.steps[t].ghost ? 'Frozen at death. ' : ''}{log.players.find((p) => p.id === track.pov)?.name}'s P({ROLE_LABEL[role]}) for each player.</>}
         {' '}▲▼ = change since the previous step.
       </p>
