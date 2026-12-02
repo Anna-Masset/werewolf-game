@@ -1,0 +1,322 @@
+[
+  {
+    "file": "full13-persona_game_0001.json",
+    "title": "13 players · full game, personality agents — game 1",
+    "players": 13,
+    "rounds": 5,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0002.json",
+    "title": "13 players · full game, personality agents — game 2",
+    "players": 13,
+    "rounds": 4,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0003.json",
+    "title": "13 players · full game, personality agents — game 3",
+    "players": 13,
+    "rounds": 5,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0004.json",
+    "title": "13 players · full game, personality agents — game 4",
+    "players": 13,
+    "rounds": 5,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0005.json",
+    "title": "13 players · full game, personality agents — game 5",
+    "players": 13,
+    "rounds": 4,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0006.json",
+    "title": "13 players · full game, personality agents — game 6",
+    "players": 13,
+    "rounds": 4,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0007.json",
+    "title": "13 players · full game, personality agents — game 7",
+    "players": 13,
+    "rounds": 5,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0008.json",
+    "title": "13 players · full game, personality agents — game 8",
+    "players": 13,
+    "rounds": 4,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0009.json",
+    "title": "13 players · full game, personality agents — game 9",
+    "players": 13,
+    "rounds": 4,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "full13-persona_game_0010.json",
+    "title": "13 players · full game, personality agents — game 10",
+    "players": 13,
+    "rounds": 6,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-fearpomcp-seer_game_0001.json",
+    "title": "8 players · FearPOMCP seer — game 1",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-fearpomcp-seer_game_0002.json",
+    "title": "8 players · FearPOMCP seer — game 2",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-fearpomcp-seer_game_0003.json",
+    "title": "8 players · FearPOMCP seer — game 3",
+    "players": 8,
+    "rounds": 3,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "talk8-fearpomcp-seer_game_0004.json",
+    "title": "8 players · FearPOMCP seer — game 4",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-fearpomcp-seer_game_0005.json",
+    "title": "8 players · FearPOMCP seer — game 5",
+    "players": 8,
+    "rounds": 3,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0001.json",
+    "title": "8 players · statements + personalities — game 1",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0002.json",
+    "title": "8 players · statements + personalities — game 2",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0003.json",
+    "title": "8 players · statements + personalities — game 3",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0004.json",
+    "title": "8 players · statements + personalities — game 4",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0005.json",
+    "title": "8 players · statements + personalities — game 5",
+    "players": 8,
+    "rounds": 3,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0006.json",
+    "title": "8 players · statements + personalities — game 6",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0007.json",
+    "title": "8 players · statements + personalities — game 7",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0008.json",
+    "title": "8 players · statements + personalities — game 8",
+    "players": 8,
+    "rounds": 2,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0009.json",
+    "title": "8 players · statements + personalities — game 9",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "talk8-persona_game_0010.json",
+    "title": "8 players · statements + personalities — game 10",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-pomcpT-wolves_game_0001.json",
+    "title": "8 players (v0) · Bayes village vs POMCP-T wolves — game 1",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-pomcpT-wolves_game_0002.json",
+    "title": "8 players (v0) · Bayes village vs POMCP-T wolves — game 2",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-pomcpT-wolves_game_0003.json",
+    "title": "8 players (v0) · Bayes village vs POMCP-T wolves — game 3",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-pomcpT-wolves_game_0004.json",
+    "title": "8 players (v0) · Bayes village vs POMCP-T wolves — game 4",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-pomcpT-wolves_game_0005.json",
+    "title": "8 players (v0) · Bayes village vs POMCP-T wolves — game 5",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-greedy_game_0001.json",
+    "title": "8 players (v0) · Bayes village vs greedy wolves — game 1",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-greedy_game_0002.json",
+    "title": "8 players (v0) · Bayes village vs greedy wolves — game 2",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-greedy_game_0003.json",
+    "title": "8 players (v0) · Bayes village vs greedy wolves — game 3",
+    "players": 8,
+    "rounds": 3,
+    "winner": "village",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-greedy_game_0004.json",
+    "title": "8 players (v0) · Bayes village vs greedy wolves — game 4",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-greedy_game_0005.json",
+    "title": "8 players (v0) · Bayes village vs greedy wolves — game 5",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-random_game_0001.json",
+    "title": "8 players (v0) · Bayes village vs random wolves — game 1",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-random_game_0002.json",
+    "title": "8 players (v0) · Bayes village vs random wolves — game 2",
+    "players": 8,
+    "rounds": 3,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-random_game_0003.json",
+    "title": "8 players (v0) · Bayes village vs random wolves — game 3",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-random_game_0004.json",
+    "title": "8 players (v0) · Bayes village vs random wolves — game 4",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  },
+  {
+    "file": "v0-bayes-vs-random_game_0005.json",
+    "title": "8 players (v0) · Bayes village vs random wolves — game 5",
+    "players": 8,
+    "rounds": 2,
+    "winner": "werewolves",
+    "mock": false
+  }
+]
